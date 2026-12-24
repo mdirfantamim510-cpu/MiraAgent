@@ -1,0 +1,48 @@
+name: Build Mira APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Organize Android project structure
+        run: |
+          mkdir -p app/src/main/java/com/example/mira
+          mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/xml
+
+          # Move Gradle app config and rename
+          if [ -f "build.gradle (1).kts" ]; then
+            mv "build.gradle (1).kts" app/build.gradle.kts
+          fi
+
+          # Move Manifest and Resources
+          [ -f "AndroidManifest.xml" ] && mv AndroidManifest.xml app/src/main/
+          [ -f "logo.xml" ] && mv logo.xml app/src/main/res/drawable/
+          [ -f "a11y.xml" ] && mv a11y.xml app/src/main/res/xml/
+
+          # Move all Kotlin source files (including Notes.kt & Voice.kt if present)
+          for file in *.kt; do
+            if [ -f "$file" ]; then
+              mv "$file" app/src/main/java/com/example/mira/
+            fi
+          done
+
+      - name: Build Debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MiraAgent-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
